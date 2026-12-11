@@ -223,9 +223,16 @@ jobs:
           vcpkgGitCommitId: ${{ env.VCPKG_COMMIT_ID }}
           doNotCache: true
 
+      - name: Restore MIRONE vcpkg binary cache
+        id: mirone-vcpkg-cache
+        continue-on-error: true
+        uses: ./.github/actions/vcpkg-cache-restore
+        with:
+          name: mirone-x64-9e593bb18ea69cc5
+
       - name: Install vcpkg dependencies
         env:
-          VCPKG_BINARY_SOURCES: clear
+          VCPKG_BINARY_SOURCES: ${{ steps.mirone-vcpkg-cache.outputs.binary-sources || 'clear' }}
           VCPKG_DEFAULT_HOST_TRIPLET: ${{ matrix.job.vcpkg-triplet }}
         run: |
           if ! $VCPKG_ROOT/vcpkg \
@@ -243,6 +250,13 @@ jobs:
           fi
           head -n 100 "${VCPKG_ROOT}/buildtrees/ffmpeg/build-${{ matrix.job.vcpkg-triplet }}-rel-out.log" || true
         shell: bash
+
+      - name: Save MIRONE vcpkg binary cache
+        if: steps.mirone-vcpkg-cache.outcome == 'success'
+        continue-on-error: true
+        uses: ./.github/actions/vcpkg-cache-save
+        with:
+          name: mirone-x64-9e593bb18ea69cc5
 
       - name: Build Windows x64 pilot
         run: |
@@ -263,7 +277,39 @@ jobs:
       - name: Upload unsigned pilot bundle
         uses: actions/upload-artifact@043fb46d1a93c77aae656e7c1c64a875d1fc6a0a
         with:
-          name: MIRONE-Remote-1.5.5-pilot-windows-x64
+          name: MIRONE-Remote-1.5.5-pilot2-folder-windows-x64
           path: ./flutter/build/windows/x64/runner/Release/
+          if-no-files-found: error
+          retention-days: 7
+
+
+      - name: Package single-file MIRONE controller
+        shell: pwsh
+        run: |
+          $ErrorActionPreference = 'Stop'
+          python -m pip install --only-binary=:all: Brotli==1.2.0
+          if ($LASTEXITCODE -ne 0) { throw 'Brotli install failed' }
+          Push-Location libs/portable
+          try {
+            python generate.py -f ../../flutter/build/windows/x64/runner/Release -o . -e MironeRemote.exe -l 7
+            if ($LASTEXITCODE -ne 0) { throw 'Portable packer build failed' }
+          } finally {
+            Pop-Location
+          }
+          $exe = './target/release/rustdesk-portable-packer.exe'
+          if (!(Test-Path $exe)) { throw 'Portable executable missing' }
+          New-Item -ItemType Directory -Path './mirone-output' -Force | Out-Null
+          Copy-Item $exe './mirone-output/MironeRemote.exe'
+          Copy-Item LICENCE,mirone/README.md,mirone/Configure-MironeRemote.ps1 './mirone-output/'
+          $sha = (Get-FileHash './mirone-output/MironeRemote.exe' -Algorithm SHA256).Hash.ToLowerInvariant()
+          "$sha  MironeRemote.exe" | Set-Content './mirone-output/SHA256SUMS.txt' -Encoding ascii
+          Get-Item './mirone-output/MironeRemote.exe' | Select-Object Name,Length
+          Write-Host "SHA256: $sha"
+
+      - name: Upload single-file controller
+        uses: actions/upload-artifact@043fb46d1a93c77aae656e7c1c64a875d1fc6a0a
+        with:
+          name: MIRONE-Remote-1.5.5-pilot2-portable-windows-x64
+          path: ./mirone-output/
           if-no-files-found: error
           retention-days: 7
