@@ -144,17 +144,42 @@ jobs:
         with:
           version: ${{ env.LLVM_VERSION }}
 
-      - name: Install flutter
-        id: flutter
-        # arm64 builds with FLUTTER_WINDOWS_ARM_VERSION (>=3.44); x64 stays on FLUTTER_VERSION.
-        # subosito only ships an x64 Windows SDK (Flutter's release manifest lists x64 only),
-        # so it installs x64 on both arches. The arm64 runner re-bootstraps Dart to arm64 in
-        # the next step.
-        uses: subosito/flutter-action@2783a3f08e1baf891508463f8c6653c258246225  # v2.12.0; https://github.com/subosito/flutter-action/issues/277
-        with:
-          channel: "stable"
-          flutter-version: ${{ matrix.job.arch == 'aarch64' && env.FLUTTER_WINDOWS_ARM_VERSION || env.FLUTTER_VERSION }}
-          architecture: x64
+      - name: Install Flutter SDK (native Windows extraction)
+        shell: pwsh
+        run: |
+          $ErrorActionPreference = 'Stop'
+          $manifest = Invoke-RestMethod 'https://storage.googleapis.com/flutter_infra_release/releases/releases_windows.json'
+          $releases = @($manifest.releases | Where-Object {
+            $_.channel -eq 'stable' -and $_.version -eq $env:FLUTTER_VERSION -and
+            (!$_.dart_sdk_arch -or $_.dart_sdk_arch -eq 'x64')
+          })
+          if ($releases.Count -ne 1) { throw 'Expected exactly one Flutter SDK release' }
+          $release = $releases[0]
+          if ($release.sha256 -notmatch '^[a-fA-F0-9]{64}$') { throw 'SDK checksum missing' }
+          if ($release.archive -ne "stable/windows/flutter_windows_$($env:FLUTTER_VERSION)-stable.zip") {
+            throw "Unexpected SDK archive: $($release.archive)"
+          }
+          $archive = Join-Path $env:RUNNER_TEMP 'mirone-flutter-sdk.zip'
+          $stage = Join-Path $env:RUNNER_TEMP 'mirone-flutter-extract'
+          $root = "C:/hostedtoolcache/windows/flutter/stable-$($env:FLUTTER_VERSION)-x64"
+          $uri = "https://storage.googleapis.com/flutter_infra_release/releases/$($release.archive)"
+          curl.exe --fail --location --retry 3 --output "$archive" "$uri"
+          if ($LASTEXITCODE -ne 0) { throw 'SDK download failed' }
+          if ((Get-FileHash $archive -Algorithm SHA256).Hash -ne $release.sha256) { throw 'Flutter SDK SHA-256 mismatch' }
+          $sevenZip = 'C:\ProgramData\Chocolatey\bin\7z.exe'
+          if (!(Test-Path $sevenZip)) { throw '7-Zip missing' }
+          & $sevenZip x "$archive" "-o$stage" -y
+          if ($LASTEXITCODE -ne 0) { throw 'SDK extraction failed' }
+          if (!(Test-Path "$stage/flutter/bin/flutter.bat")) { throw 'Flutter executable missing after extraction' }
+          if (Test-Path $root) { throw 'Unexpected pre-existing SDK directory' }
+          New-Item -ItemType Directory -Force (Split-Path $root) | Out-Null
+          Move-Item "$stage/flutter" "$root"
+          Remove-Item $archive -Force
+          "FLUTTER_ROOT=$root" >> $env:GITHUB_ENV
+          "PUB_CACHE=$root/.pub-cache" >> $env:GITHUB_ENV
+          "$root/bin" >> $env:GITHUB_PATH
+          & "$root/bin/flutter.bat" --version
+          if ($LASTEXITCODE -ne 0) { throw 'Flutter SDK verification failed' }
 
       - name: Replace engine with rustdesk custom flutter engine
         if: ${{ matrix.job.arch == 'x86_64' }}
