@@ -95,8 +95,8 @@ replace("flutter/windows/runner/Runner.rc",
     'VALUE "InternalName", "MironeRemote" "\\0"')
 # The visible brand is distinct while retaining the upstream attribution link.
 replace("flutter/lib/desktop/pages/desktop_home_page.dart",
-    '          child: loadLogo(),',
-    '''          child: Padding(
+    '        child: loadLogo(),',
+    '''        child: Padding(
             padding: const EdgeInsets.symmetric(vertical: 8),
             child: Row(
               mainAxisSize: MainAxisSize.min,
