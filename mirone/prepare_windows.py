@@ -31,7 +31,6 @@ def replace(path, old, new):
 # The upstream APP_NAME is used for ProjectDirs, named pipes, and window identity.
 replace("libs/hbb_common/src/config.rs",
     'pub static ref APP_NAME: RwLock<String> = RwLock::new("RustDesk".to_owned());',
-    'pub static ref APP_NAME: RwLock<String> = RwLock::new("MironeRemote".to_owned());',
     f'pub static ref APP_NAME: RwLock<String> = RwLock::new("{APP_NAME}".to_owned());')
 if PROFILE == "portable":
     replace("libs/hbb_common/src/config.rs",
