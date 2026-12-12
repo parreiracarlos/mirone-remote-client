@@ -38,7 +38,7 @@ if PROFILE == "portable":
         'pub fn is_disable_installation() -> bool {\n    true // MIRONE portable: installation and service management disabled\n}')
 # Embed only public server connection data. No user/account credentials are included.
 replace("src/common.rs",
-    '    "\\".to_owned()\n}\n\n#[inline]\npub fn get_api_server(api: String, custom: String) -> String {',
+    '    "".to_owned()\n}\n\n#[inline]\npub fn get_api_server(api: String, custom: String) -> String {',
     '    "rustdesk.mirone.pt".to_owned()\n}\n\n#[inline]\npub fn get_api_server(api: String, custom: String) -> String {')
 replace("src/common.rs",
     '    "https://admin.rustdesk.com".to_owned()',
