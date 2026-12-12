@@ -1,9 +1,36 @@
-# MIRONE REMOTE — Pilot 2, Windows x64
+# MIRONE REMOTE — Windows x64 dual profile
 
-Based on RustDesk 1.5.5 (c8fcee54fa301850cbe22190e0c2dc38ba4f67bf) and its pinned hbb_common submodule. AGPL-3.0; upstream attribution and LICENCE retained. Source, deterministic patches and build workflow are in this public fork. The tested first pilot remains at branch mirone-pilot1-tested.
+Based on RustDesk 1.5.5 (`c8fcee54fa301850cbe22190e0c2dc38ba4f67bf`) and its pinned `hbb_common` submodule. AGPL-3.0; upstream attribution and `LICENCE` retained. Source, deterministic patches and build workflow are in this public fork.
 
-Experimental unsigned **outgoing-only controller**. Use as a normal user on a test PC; do not install a service, run elevated, replace the official RustDesk client, or distribute fleet-wide. The single EXE extracts its files into a dedicated per-user LocalAppData/MironeRemotePortable directory. Configuration identity remains MironeRemote to preserve pilot 1 settings. The first run of this new packaging and outgoing-only mode must still be tested alongside official RustDesk. Keep the known-good version until validated.
+## Server defaults embedded in both profiles
 
-For an already configured pilot, close pilot 1 and launch MironeRemote.exe. For a new PC, either import the configuration from your authorized RD Panel Install client page or use the included local Configure-MironeRemote.ps1: copy the configuration STRING from the portal, then run that script next to MironeRemote.exe in a normal PowerShell session. Confirm your server addresses. It uses RustDesk's existing supported filename configuration format, creates a desktop shortcut, verifies copies and backs up existing target files before overwriting. The underlying filename is longer, and renaming it removes its preset. Sign in normally afterwards. No passwords, tokens or private server settings are committed or embedded in the public CI artifact. The config string contains server addresses and public key, not login credentials.
+- Rendezvous / ID server: `rustdesk.mirone.pt`
+- Relay: `rustdesk.mirone.pt:21117`
+- API: `https://remote-api.mirone.pt`
+- Server public key: embedded in the client binary.
 
-The bundle is unsigned; verify SHA256SUMS.txt against the successful build, and do not bypass security policies. Do not use any offered updater for this experimental build. Optional device/printer drivers and hosting helper are not packaged. The regular folder build is also available as a fallback.
+These are public connection settings only. No account name, password, login token, device identity, session, or user profile is embedded. Each Windows user must sign in normally.
+
+## Portable profile
+
+Artifact: `MIRONE-Remote-1.5.5-pilot2-portable-windows-x64`.
+
+- Single-file emergency controller; no installation or Windows service.
+- Outgoing connections only; cannot accept incoming sessions.
+- Dedicated application identity and per-user data namespace: `MironeRemotePortable`.
+- Intended to run temporarily on another PC, then close.
+
+## Full profile
+
+Artifact: `MIRONE-Remote-1.5.5-FULL-Windows-x64`.
+
+- Standard Windows client build, with installation and hosting/service functionality retained.
+- Incoming and outgoing connections.
+- Dedicated application identity and per-user data namespace: `MironeRemoteFull`, separate from Portable and stock RustDesk.
+- Intended for Carlos's PC and hotel endpoints, including unattended access where explicitly configured.
+
+The FULL artifact is currently delivered as a ZIP containing the Windows application folder. It is not yet a signed MSI/EXE setup installer. Install/enable its service only through the supported application installation flow and test with a non-critical endpoint first.
+
+## Security and validation
+
+The CI artifacts are unsigned. Verify the SHA-256 manifest and Windows security warnings according to company policy. Do not distribute fleet-wide until both profiles have passed tests for server connection, fresh login, profile isolation, coexistence with stock RustDesk, incoming/outgoing behavior, and service startup. Do not embed user credentials or reuse a Windows profile between profiles.
