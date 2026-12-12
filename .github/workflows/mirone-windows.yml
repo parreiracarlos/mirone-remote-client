@@ -112,7 +112,7 @@ jobs:
             ./flutter/ios/Runner/bridge_generated.h
 
   windows-x64:
-    if: github.ref == 'refs/heads/mirone-1.5.5'
+    if: github.ref == 'refs/heads/mirone-1.5.5-dual-build'
     needs: bridge
     runs-on: windows-2022
     timeout-minutes: 180
