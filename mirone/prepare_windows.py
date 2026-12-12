@@ -36,6 +36,23 @@ if PROFILE == "portable":
     replace("libs/hbb_common/src/config.rs",
         'pub fn is_disable_installation() -> bool {\n    is_some_hard_opton("disable-installation")\n}',
         'pub fn is_disable_installation() -> bool {\n    true // MIRONE portable: installation and service management disabled\n}')
+# Embed only public server connection data. No user/account credentials are included.
+replace("src/common.rs",
+    '    "\\".to_owned()\n}\n\n#[inline]\npub fn get_api_server(api: String, custom: String) -> String {',
+    '    "rustdesk.mirone.pt".to_owned()\n}\n\n#[inline]\npub fn get_api_server(api: String, custom: String) -> String {')
+replace("src/common.rs",
+    '    "https://admin.rustdesk.com".to_owned()',
+    '    "https://remote-api.mirone.pt".to_owned()')
+replace("src/common.rs",
+    '        key = config::RS_PUB_KEY.to_owned();',
+    '        key = "SKJn3sqKhy4QagNGoSUKipoV+tukFgKsP33YWcrOX2o=".to_owned();')
+replace("src/client.rs",
+    '            config::RS_PUB_KEY\n        } else {',
+    '            "SKJn3sqKhy4QagNGoSUKipoV+tukFgKsP33YWcrOX2o="\n        } else {')
+replace("src/rendezvous_mediator.rs",
+    '        if relay_server.is_empty() {\n            relay_server = crate::increase_port(&self.host, 1);\n        }',
+    '        if relay_server.is_empty() {\n            relay_server = "rustdesk.mirone.pt:21117".to_owned();\n        }')
+
 # Avoid touching the stock RustDesk helper process and temporary update files.
 replace("src/server.rs",
     '        crate::platform::try_kill_broker();',
