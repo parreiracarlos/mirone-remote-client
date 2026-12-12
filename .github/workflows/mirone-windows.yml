@@ -1,7 +1,7 @@
 name: MIRONE Remote - Windows x64 pilot
 on:
   push:
-    branches: [mirone-1.5.5]
+    branches: [mirone-1.5.5-dual-build]
     paths:
       - '.github/workflows/mirone-windows.yml'
       - 'mirone/**'
@@ -27,7 +27,7 @@ env:
 
 jobs:
   bridge:
-    if: github.ref == 'refs/heads/mirone-1.5.5'
+    if: github.ref == 'refs/heads/mirone-1.5.5-dual-build'
     runs-on: ubuntu-22.04
     timeout-minutes: 90
     strategy:
@@ -128,7 +128,7 @@ jobs:
           submodules: recursive
           fetch-depth: 0
       - name: Apply MIRONE pilot identity
-        run: python mirone/prepare_windows.py
+        run: python mirone/prepare_windows.py --profile portable
 
       - name: Restore bridge files
         uses: actions/download-artifact@3e5f45b2cfb9172054b4087a40e8e0b5a5461e7c # v8.0.1
@@ -311,5 +311,41 @@ jobs:
         with:
           name: MIRONE-Remote-1.5.5-pilot2-portable-windows-x64
           path: ./mirone-output/
+          if-no-files-found: error
+          retention-days: 7
+
+      - name: Restore clean source and prepare FULL profile
+        shell: pwsh
+        run: |
+          $ErrorActionPreference = 'Stop'
+          git -C libs/hbb_common status --short
+          git -C libs/hbb_common checkout -- src/config.rs
+          git checkout -- .
+          python mirone/prepare_windows.py --profile full
+          if ($LASTEXITCODE -ne 0) { throw 'FULL profile preparation failed' }
+
+      - name: Build Windows x64 FULL client
+        shell: pwsh
+        run: |
+          $ErrorActionPreference = 'Stop'
+          python .\build.py --flutter --skip-portable-pack --hwcodec --vram
+          if ($LASTEXITCODE -ne 0) { throw 'FULL Windows build failed' }
+          $dir = './flutter/build/windows/x64/runner/Release'
+          if (!(Test-Path "$dir/rustdesk.exe")) { throw 'FULL executable missing' }
+          if (!(Test-Path "$dir/librustdesk.dll")) { throw 'FULL runtime library missing' }
+          Rename-Item "$dir/rustdesk.exe" 'MironeRemoteFull.exe'
+          Copy-Item LICENCE "$dir/LICENCE"
+          Copy-Item mirone/README.md "$dir/MIRONE-FULL.md"
+          Get-ChildItem "$dir" -File | Get-FileHash -Algorithm SHA256 |
+            Format-Table -AutoSize | Out-String -Width 240 |
+            Set-Content "$dir/SHA256SUMS.txt"
+          Compress-Archive -Path "$dir\*" -DestinationPath './MIRONE-Remote-Full-Windows-x64.zip' -CompressionLevel Optimal
+          Get-Item './MIRONE-Remote-Full-Windows-x64.zip' | Select-Object Name,Length
+
+      - name: Upload FULL installable client bundle
+        uses: actions/upload-artifact@043fb46d1a93c77aae656e7c1c64a875d1fc6a0a
+        with:
+          name: MIRONE-Remote-1.5.5-FULL-Windows-x64
+          path: ./MIRONE-Remote-Full-Windows-x64.zip
           if-no-files-found: error
           retention-days: 7
