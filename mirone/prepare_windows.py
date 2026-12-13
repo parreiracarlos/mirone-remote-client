@@ -15,6 +15,11 @@ Build 2 (13-12-2026) closes QA findings F1-F8 of CI run 48979061895:
   F5 product presentation branded MIRONE REMOTE (legal notices preserved);
   F8 Portable refuses --tray (only used by the installed service).
 F4/F7 (clean, separate artifacts and recursive manifests) are in the workflow.
+
+Build 3 (13-12-2026): final branding. Title bar text MIRONE REMOTE; the installer
+licence link shows the AGPL-3.0 licence; no upstream privacy statement; website,
+download and pricing links point to the MIRONE public source repository. The
+"Powered by RustDesk" attribution and its link are kept.
 """
 from pathlib import Path
 import argparse
@@ -314,6 +319,35 @@ replace("flutter/lib/desktop/pages/desktop_home_page.dart",
                   ],
                 ),
               ),''')
+
+# ---------------------------------------------------------------- build 3: final branding
+# No link to rustdesk.com remains in the Windows UI except the "Powered by RustDesk"
+# attribution. The MIRONE public source repository doubles as website and as the
+# AGPL-3.0 source offer; the licence link shows the licence actually applying.
+SOURCE_URL = "https://github.com/parreiracarlos/mirone-remote-client"
+LICENCE_URL = SOURCE_URL + "/blob/mirone-1.5.5-dual-build/LICENCE"
+replace("flutter/lib/desktop/widgets/tabbar_widget.dart",
+    '                            child: const Text(\n                              "RustDesk",',
+    f"                            child: const Text(\n                              '{DISPLAY}',")
+replace("flutter/lib/desktop/pages/install_page.dart",
+    "                            onTap: () => launchUrlString(\n                                'https://rustdesk.com/privacy.html'),\n"
+    "                            child: Tooltip(\n                              message: 'https://rustdesk.com/privacy.html',",
+    f"                            onTap: () => launchUrlString(\n                                '{LICENCE_URL}'),\n"
+    f"                            child: Tooltip(\n                              message: '{LICENCE_URL}',")
+replace("flutter/lib/desktop/pages/desktop_setting_page.dart",
+    "              InkWell(\n                  onTap: () {\n                    launchUrlString('https://rustdesk.com/privacy.html');\n"
+    "                  },\n                  child: Text(\n                    translate('Privacy Statement'),\n"
+    "                    style: linkStyle,\n                  ).marginSymmetric(vertical: 4.0)),\n",
+    "              // MIRONE: no upstream privacy statement link.\n")
+replace("flutter/lib/desktop/pages/desktop_setting_page.dart",
+    "launchUrlString('https://rustdesk.com');",
+    f"launchUrlString('{SOURCE_URL}');")
+replace("flutter/lib/desktop/pages/desktop_home_page.dart",
+    "Uri.parse('https://rustdesk.com/download')",
+    f"Uri.parse('{SOURCE_URL}')")
+replace("flutter/lib/desktop/pages/connection_page.dart",
+    'const url = "https://rustdesk.com/pricing";',
+    f'const url = "{SOURCE_URL}";')
 
 subprocess.run(["python", "mirone/brand_assets.py"], check=True)
 print(f"MIRONE {PROFILE} profile prepared: {APP_NAME}. Upstream signature verification remains unchanged.")

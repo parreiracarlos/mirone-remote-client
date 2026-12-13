@@ -280,7 +280,7 @@ jobs:
       - name: Upload Portable folder build
         uses: actions/upload-artifact@043fb46d1a93c77aae656e7c1c64a875d1fc6a0a
         with:
-          name: MIRONE-Remote-1.5.5-b2-portable-folder-windows-x64
+          name: MIRONE-Remote-1.5.5-b3-portable-folder-windows-x64
           path: ./mirone-portable-folder/
           if-no-files-found: error
           retention-days: 14
@@ -310,7 +310,7 @@ jobs:
       - name: Upload single-file controller
         uses: actions/upload-artifact@043fb46d1a93c77aae656e7c1c64a875d1fc6a0a
         with:
-          name: MIRONE-Remote-1.5.5-b2-portable-windows-x64
+          name: MIRONE-Remote-1.5.5-b3-portable-windows-x64
           path: ./mirone-output/
           if-no-files-found: error
           retention-days: 14
@@ -347,7 +347,7 @@ jobs:
       - name: Upload FULL client folder
         uses: actions/upload-artifact@043fb46d1a93c77aae656e7c1c64a875d1fc6a0a
         with:
-          name: MIRONE-Remote-1.5.5-b2-FULL-windows-x64
+          name: MIRONE-Remote-1.5.5-b3-FULL-windows-x64
           path: ./flutter/build/windows/x64/runner/Release/
           if-no-files-found: error
           retention-days: 14
