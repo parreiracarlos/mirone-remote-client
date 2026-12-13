@@ -68,8 +68,7 @@ pub use whoami;
 pub mod tls;
 pub mod verifier;
 pub use async_recursion;
-#[cfg(target_os = "linux")]
-pub use users;
+// MIRONE security2: 'users' re-export removed (crate unmaintained, CVE-2025-5791; unused by hbbs/hbbr).
 pub use libloading;
 #[cfg(target_os = "linux")]
 pub use x11;
