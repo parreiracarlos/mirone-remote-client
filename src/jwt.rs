@@ -32,7 +32,9 @@ pub fn generate_token(user_id: u32, exp: i64) -> Result<String, String> {
 // Verifies a client token (HS256 with RUSTDESK_API_JWT_KEY).
 pub fn verify_token(token: &str) -> Result<Claims, String> {
     // Decode and validate the JWT.
-    let validation = Validation::new(Algorithm::HS256);
+    let mut validation = Validation::new(Algorithm::HS256);
+    // MIRONE security2: jsonwebtoken 9 validates 'aud' by default; keep the 8.x behaviour.
+    validation.validate_aud = false;
 
     let decoded = decode::<Claims>(
         &token,
