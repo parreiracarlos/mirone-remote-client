@@ -1,4 +1,4 @@
-name: MIRONE Remote - Windows x64 pilot
+name: MIRONE Remote - Windows x64 FULL and Portable
 on:
   push:
     branches: [mirone-1.5.5-dual-build]
@@ -127,7 +127,7 @@ jobs:
           persist-credentials: false
           submodules: recursive
           fetch-depth: 0
-      - name: Apply MIRONE pilot identity
+      - name: Apply MIRONE Portable profile
         run: python mirone/prepare_windows.py --profile portable
 
       - name: Restore bridge files
@@ -258,29 +258,32 @@ jobs:
         with:
           name: mirone-x64-9e593bb18ea69cc5
 
-      - name: Build Windows x64 pilot
+      - name: Build Windows x64 Portable
+        shell: pwsh
         run: |
+          $ErrorActionPreference = 'Stop'
           python3 .\build.py --portable --flutter --skip-portable-pack --hwcodec --vram
-          if ($LASTEXITCODE -ne 0) { throw 'RustDesk build failed' }
+          if ($LASTEXITCODE -ne 0) { throw 'Portable Windows build failed' }
           $dir = './flutter/build/windows/x64/runner/Release'
           if (!(Test-Path "$dir/rustdesk.exe")) { throw 'Windows executable missing' }
           if (!(Test-Path "$dir/librustdesk.dll")) { throw 'Windows library missing' }
           Rename-Item "$dir/rustdesk.exe" 'MironeRemote.exe'
           Copy-Item LICENCE "$dir/LICENCE"
-          Copy-Item mirone/README.md "$dir/MIRONE-PILOT.md"
+          Copy-Item mirone/README.md "$dir/MIRONE-README.md"
           git diff --binary | Out-File "$dir/mirone-main.patch" -Encoding utf8
           git -C libs/hbb_common diff --binary | Out-File "$dir/mirone-hbb-common.patch" -Encoding utf8
-          Get-ChildItem "$dir" -File | Get-FileHash -Algorithm SHA256 |
-            Format-Table -AutoSize | Out-String -Width 240 |
-            Set-Content "$dir/SHA256SUMS.txt"
+          ./mirone/ci_verify.ps1 -Dir $dir -Kind portable-folder
+          # Keep an isolated copy: the FULL build reuses (and first wipes) the Release folder.
+          New-Item -ItemType Directory -Path './mirone-portable-folder' -Force | Out-Null
+          Copy-Item "$dir/*" './mirone-portable-folder/' -Recurse
 
-      - name: Upload unsigned pilot bundle
+      - name: Upload Portable folder build
         uses: actions/upload-artifact@043fb46d1a93c77aae656e7c1c64a875d1fc6a0a
         with:
-          name: MIRONE-Remote-1.5.5-pilot2-folder-windows-x64
-          path: ./flutter/build/windows/x64/runner/Release/
+          name: MIRONE-Remote-1.5.5-b2-portable-folder-windows-x64
+          path: ./mirone-portable-folder/
           if-no-files-found: error
-          retention-days: 7
+          retention-days: 14
 
 
       - name: Package single-file MIRONE controller
@@ -300,27 +303,28 @@ jobs:
           if (!(Test-Path $exe)) { throw 'Portable executable missing' }
           New-Item -ItemType Directory -Path './mirone-output' -Force | Out-Null
           Copy-Item $exe './mirone-output/MironeRemote.exe'
-          Copy-Item LICENCE,mirone/README.md,mirone/Configure-MironeRemote.ps1 './mirone-output/'
-          $sha = (Get-FileHash './mirone-output/MironeRemote.exe' -Algorithm SHA256).Hash.ToLowerInvariant()
-          "$sha  MironeRemote.exe" | Set-Content './mirone-output/SHA256SUMS.txt' -Encoding ascii
-          Get-Item './mirone-output/MironeRemote.exe' | Select-Object Name,Length
-          Write-Host "SHA256: $sha"
+          Copy-Item LICENCE,mirone/README.md './mirone-output/'
+          ./mirone/ci_verify.ps1 -Dir './mirone-output' -Kind portable-single
+          Get-Content './mirone-output/SHA256SUMS.txt'
 
       - name: Upload single-file controller
         uses: actions/upload-artifact@043fb46d1a93c77aae656e7c1c64a875d1fc6a0a
         with:
-          name: MIRONE-Remote-1.5.5-pilot2-portable-windows-x64
+          name: MIRONE-Remote-1.5.5-b2-portable-windows-x64
           path: ./mirone-output/
           if-no-files-found: error
-          retention-days: 7
+          retention-days: 14
 
       - name: Restore clean source and prepare FULL profile
         shell: pwsh
         run: |
           $ErrorActionPreference = 'Stop'
           git -C libs/hbb_common status --short
-          git -C libs/hbb_common checkout -- src/config.rs
+          git -C libs/hbb_common checkout -- .
           git checkout -- .
+          # F4: no file from the Portable build may reach the FULL artifact.
+          Remove-Item './flutter/build/windows/x64/runner/Release' -Recurse -Force -ErrorAction SilentlyContinue
+          if (Test-Path './flutter/build/windows/x64/runner/Release') { throw 'Release folder not cleaned' }
           python mirone/prepare_windows.py --profile full
           if ($LASTEXITCODE -ne 0) { throw 'FULL profile preparation failed' }
 
@@ -335,17 +339,15 @@ jobs:
           if (!(Test-Path "$dir/librustdesk.dll")) { throw 'FULL runtime library missing' }
           Rename-Item "$dir/rustdesk.exe" 'MironeRemoteFull.exe'
           Copy-Item LICENCE "$dir/LICENCE"
-          Copy-Item mirone/README.md "$dir/MIRONE-FULL.md"
-          Get-ChildItem "$dir" -File | Get-FileHash -Algorithm SHA256 |
-            Format-Table -AutoSize | Out-String -Width 240 |
-            Set-Content "$dir/SHA256SUMS.txt"
-          Compress-Archive -Path "$dir\*" -DestinationPath './MIRONE-Remote-Full-Windows-x64.zip' -CompressionLevel Optimal
-          Get-Item './MIRONE-Remote-Full-Windows-x64.zip' | Select-Object Name,Length
+          Copy-Item mirone/README.md "$dir/MIRONE-README.md"
+          git diff --binary | Out-File "$dir/mirone-main.patch" -Encoding utf8
+          git -C libs/hbb_common diff --binary | Out-File "$dir/mirone-hbb-common.patch" -Encoding utf8
+          ./mirone/ci_verify.ps1 -Dir $dir -Kind full
 
-      - name: Upload FULL installable client bundle
+      - name: Upload FULL client folder
         uses: actions/upload-artifact@043fb46d1a93c77aae656e7c1c64a875d1fc6a0a
         with:
-          name: MIRONE-Remote-1.5.5-FULL-Windows-x64
-          path: ./MIRONE-Remote-Full-Windows-x64.zip
+          name: MIRONE-Remote-1.5.5-b2-FULL-windows-x64
+          path: ./flutter/build/windows/x64/runner/Release/
           if-no-files-found: error
-          retention-days: 7
+          retention-days: 14

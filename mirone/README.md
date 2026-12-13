@@ -1,36 +1,36 @@
-# MIRONE REMOTE — Windows x64 dual profile
+# MIRONE REMOTE — Windows x64, FULL and Portable (build 2)
 
-Based on RustDesk 1.5.5 (`c8fcee54fa301850cbe22190e0c2dc38ba4f67bf`) and its pinned `hbb_common` submodule. AGPL-3.0; upstream attribution and `LICENCE` retained. Source, deterministic patches and build workflow are in this public fork.
+Based on RustDesk 1.5.5 (`c8fcee54fa301850cbe22190e0c2dc38ba4f67bf`) and its pinned `hbb_common` submodule (`4aa4ed26519b15ede45ca3fa5b955c687b4cd3ae`). AGPL-3.0; upstream copyright, `LICENCE` and the "Powered by RustDesk" attribution are retained. Source, deterministic patches (`mirone/prepare_windows.py`) and the build workflow are in this public fork.
 
-## Server defaults embedded in both profiles
+## Server identity (both profiles, fixed at build time)
 
 - Rendezvous / ID server: `rustdesk.mirone.pt`
 - Relay: `rustdesk.mirone.pt:21117`
-- API: `https://remote-api.mirone.pt`
+- API (login, address book): `https://remote-api.mirone.pt`
 - Server public key: embedded in the client binary.
 
-These are public connection settings only. No account name, password, login token, device identity, session, or user profile is embedded. Each Windows user must sign in normally.
+These values are the only servers the client uses. They cannot be changed by the settings dialog, stored configuration files, `--config`, the executable name, RD Panel strategies or custom-client configurations, and there is no fallback to public RustDesk servers. No account name, password, login token, device identity, session or user profile is embedded: each Windows user signs in normally.
+
+The upstream RustDesk updater is disabled in both profiles (no version check, no service auto-update, `--update` refused). A MIRONE updater can later be connected to the same entry points.
 
 ## Portable profile
 
-Artifact: `MIRONE-Remote-1.5.5-pilot2-portable-windows-x64`.
+Artifacts: `MIRONE-Remote-1.5.5-b2-portable-windows-x64` (single file `MironeRemote.exe`) and `MIRONE-Remote-1.5.5-b2-portable-folder-windows-x64` (the same application as a folder).
 
-- Single-file emergency controller; no installation or Windows service.
-- Outgoing connections only; cannot accept incoming sessions.
-- Dedicated application identity and per-user data namespace: `MironeRemotePortable`.
-- Intended to run temporarily on another PC, then close.
+- Emergency controller: no installation, no Windows service, no tray.
+- Outgoing connections only; it never listens for or accepts incoming sessions.
+- Refuses installation, service, elevation, update, server and tray arguments.
+- Data namespace `MironeRemotePortable`, separate from FULL and from stock RustDesk.
 
-## Full profile
+## FULL profile
 
-Artifact: `MIRONE-Remote-1.5.5-FULL-Windows-x64`.
+Artifact: `MIRONE-Remote-1.5.5-b2-FULL-windows-x64` (application folder; start `MironeRemoteFull.exe` and use its Install button).
 
-- Standard Windows client build, with installation and hosting/service functionality retained.
-- Incoming and outgoing connections.
-- Dedicated application identity and per-user data namespace: `MironeRemoteFull`, separate from Portable and stock RustDesk.
-- Intended for Carlos's PC and hotel endpoints, including unattended access where explicitly configured.
+- Standard Windows client with installation, service, incoming and outgoing connections and unattended access where explicitly configured.
+- Installs to `C:\Program Files\MironeRemoteFull`, service `MironeRemoteFull`, data namespace `MironeRemoteFull`: it coexists with stock RustDesk without touching it.
 
-The FULL artifact is currently delivered as a ZIP containing the Windows application folder. It is not yet a signed MSI/EXE setup installer. Install/enable its service only through the supported application installation flow and test with a non-critical endpoint first.
+## Integrity
 
-## Security and validation
+Every artifact contains a recursive `SHA256SUMS.txt` (`sha256sum -c` format) and the exact patches applied (`mirone-main.patch`, `mirone-hbb-common.patch`). The CI build fails if a public RustDesk server, the other profile, a RustDesk-branded version resource or a file from the other build is found (`mirone/ci_verify.ps1`).
 
-The CI artifacts are unsigned. Verify the SHA-256 manifest and Windows security warnings according to company policy. Do not distribute fleet-wide until both profiles have passed tests for server connection, fresh login, profile isolation, coexistence with stock RustDesk, incoming/outgoing behavior, and service startup. Do not embed user credentials or reuse a Windows profile between profiles.
+The CI artifacts are not yet code-signed. Do not distribute fleet-wide before the manual validation of both profiles.
