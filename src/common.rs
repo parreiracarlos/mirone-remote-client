@@ -425,6 +425,7 @@ pub async fn listen_signal() -> Result<()> {
 }
 
 
+#[allow(dead_code)] // MIRONE security2: never called (see main.rs)
 pub fn check_software_update() {
     const ONE_DAY_IN_SECONDS: u64 = 60 * 60 * 24;
     std::thread::spawn(move || loop {
